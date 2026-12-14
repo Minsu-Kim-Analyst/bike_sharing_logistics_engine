@@ -24,6 +24,16 @@ How do different stations gain or lose bicycles over the day, how do weather and
 
 The older report of **544,342 “corrupted” rows** resulted from IQR/short-trip exclusion rules and is a **legacy policy outcome, not proof of corruption**. The old ~1.7-bike forecast MAE also needs to be rerun under correctly chronological validation; it is **not** the verified score of the revised model. See [methodological reassessment](docs/methodology_reassessment.md).
 
+## Reproducible source-only holdout baseline (no database required)
+
+A separate pure-Python pipeline computes aggregated station-hour flows directly from the raw 2025 trip files and **trains using only January–September, evaluating October–December**. On **770,490 observed station-hours** in the held-out quarter:
+
+- **Station × weekday × hour historical mean MAE: 1.5355 bikes**.
+- Station-only historical mean MAE: 1.6455 bikes.
+- No-change (zero net movement) MAE: 1.6321 bikes.
+
+This validates a transparent *baseline*, not the revised weather-XGBoost model. Station-hours with no recorded trips aren't included; the measurement is not a stockout score. Reproduce locally using `python src/offline_flow_baseline.py` and review `reports/offline_flow_baseline.json`. See [the methodological reassessment](docs/methodology_reassessment.md).
+
 ## Why net flow is not stockout risk
 
 Observed hourly `arrivals − departures` is an interpretable station movement metric; it does not reveal whether a dock was actually empty or full. The reporting code therefore **does not calculate measured missed fares, guaranteed truck moves or confirmed stockouts**. Those require actual station capacity/availability snapshots and documented assumptions. The old $4.50 × negative net-flow “lost revenue” proxy has been removed from the SQL reporting views.
@@ -39,6 +49,7 @@ Observed hourly `arrivals − departures` is an interpretable station movement m
 | `sql/create_tables.sql` | Database schema and constraints |
 | `sql/business_metrics.sql` | Honest observed activity and movement metrics |
 | `src/forecast_validation.py` | Time-aligned evaluation and no-skill baseline |
+| `src/offline_flow_baseline.py` | Fully reproducible raw-CSV chronological benchmark |
 | `src/train_model.py` | Model training, validation JSON, and artifact export |
 | `src/deploy_forecast.py` | Assumption-labelled future scenario; safe forecast upsert |
 | `src/generate_business_metrics.py` | Local CSV feeds for Tableau |
