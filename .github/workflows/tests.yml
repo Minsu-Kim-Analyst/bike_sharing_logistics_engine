@@ -1,9 +1,9 @@
 name: Bike Share synthetic methodology tests
 on:
   push:
-    paths: ['src/**', 'tests/test_methodology.py', 'tests/test_offline_calendar_model.py', 'tests/test_station_ingestion.py', 'tests/test_weather_ingestion.py', 'tests/test_geomet_hourly.py', 'requirements.txt', '.github/workflows/tests.yml']
+    paths: ['src/**', 'tests/test_methodology.py', 'tests/test_offline_calendar_model.py', 'tests/test_station_ingestion.py', 'tests/test_weather_ingestion.py', 'tests/test_geomet_hourly.py', 'tests/test_tableau_export.py', 'requirements.txt', '.github/workflows/tests.yml']
   pull_request:
-    paths: ['src/**', 'tests/test_methodology.py', 'tests/test_offline_calendar_model.py', 'tests/test_station_ingestion.py', 'tests/test_weather_ingestion.py', 'tests/test_geomet_hourly.py', 'requirements.txt', '.github/workflows/tests.yml']
+    paths: ['src/**', 'tests/test_methodology.py', 'tests/test_offline_calendar_model.py', 'tests/test_station_ingestion.py', 'tests/test_weather_ingestion.py', 'tests/test_geomet_hourly.py', 'tests/test_tableau_export.py', 'requirements.txt', '.github/workflows/tests.yml']
 jobs:
   python-tests:
     runs-on: ubuntu-latest
@@ -20,4 +20,5 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_station_ingestion.py' -v
       - run: python -m unittest discover -s tests -p 'test_weather_ingestion.py' -v
       - run: python -m unittest discover -s tests -p 'test_geomet_hourly.py' -v
+      - run: python -m unittest discover -s tests -p 'test_tableau_export.py' -v
       - run: python -m compileall -q src
