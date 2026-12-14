@@ -1,10 +1,12 @@
 import pandas as pd
 from sqlalchemy import create_engine
+from sqlalchemy.engine import URL
 import os
 from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT / '.env')
 
 def get_engine():
     DB_USER = os.getenv("DB_USER")
@@ -12,11 +14,18 @@ def get_engine():
     DB_HOST = os.getenv("DB_HOST", "localhost")
     DB_PORT = os.getenv("DB_PORT", "5432")
     DB_NAME = os.getenv("DB_NAME", "bike_share_dw")
-    return create_engine(f"postgresql://{DB_USER}:{DB_PASS}@{DB_HOST}:{DB_PORT}/{DB_NAME}")
+    return create_engine(URL.create(
+        'postgresql+psycopg2',
+        username=DB_USER,
+        password=DB_PASS,
+        host=DB_HOST,
+        port=int(DB_PORT),
+        database=DB_NAME,
+    ))
 
 def export_all_tableau_feeds():
     engine = get_engine()
-    out_dir = Path("data/processed/tableau_feeds")
+    out_dir = ROOT / "data/processed/tableau_feeds"
     out_dir.mkdir(parents=True, exist_ok=True)
     
     print("Extracting BI feeds from Data Warehouse...")
