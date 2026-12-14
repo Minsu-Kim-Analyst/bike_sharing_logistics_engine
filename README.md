@@ -1,68 +1,94 @@
-# Toronto Bike Share — Operational Flow Analytics and Scenario Modelling
+# Toronto Bike Share — Station-Flow Analytics
 
-**Python · PostgreSQL · XGBoost · SQL · Tableau.** An independent portfolio study using publicly available 2025 bike-share trip records, climate observations and station metadata. This is a **batch research pipeline and hypothetical scenario generator**, not an operating fleet dispatch system.
+<p align="center">
+  <img src="assets/bike_case_study.svg" alt="Verified case-study overview: 2025 bike-share trip audit, time-ordered station-hour model comparison and scope limitations" width="100%" />
+</p>
 
-## The question
-How do different stations gain or lose bicycles over the day, how do weather and calendar patterns relate to those movements, and what station-hours may merit closer operational attention?
+<p align="center"><strong>Python · PostgreSQL · SQL · XGBoost · Tableau · Data Quality · Time-Based Evaluation</strong></p>
 
-## What is implemented
+> **The business question:** Which stations experience predictable imbalances in **observed arrivals versus departures**, and can a model forecast this net movement better than a transparent historical baseline?
 
-- Modular ingestion of public 2025 trip CSVs, station metadata and hourly climate data.
-- A conservative data-quality gateway that rejects structural/timestamp errors, while preserving very long/short rides as **review cases**, rather than automatically calling them corrupted.
-- PostgreSQL trip and station dimensions, hourly movement views, historical flow archetypes, and Tableau-oriented aggregate exports.
-- Calendar/weather XGBoost **net-flow scenario** model, evaluated on global chronological time blocks against a simple station-calendar baseline.
-- Model tests and GitHub Actions; generated forecasts use transactional **upserts**, not destructive `to_sql(replace)` operations.
+**Independent analytical portfolio study**, not a city-operated dispatch system. Its outputs measure *station-hour net flow* (arrivals minus departures). They **do not** establish that a dock was empty, that a rider was turned away, that a truck moved a bike, or that revenue was lost. A rendered PNG is also generated at [`assets/dashboard_preview.png`](assets/dashboard_preview.png) from the same source-controlled SVG. The separate [Tableau Public workbook](https://public.tableau.com/app/profile/minsu.kim8285/viz/ProactiveBikeShareLogisticsEngine/Sheet1) still displays the **legacy** analysis; do not treat its current labels as validated results until manually refreshed.
 
-## Verified local input audit
+## At a glance — outcomes verified on the supplied 2025 CSVs
 
-| Measure | Value |
-|---|---:|
-| 2025 trip rows in the uploaded local archive | **7,812,520** |
-| Accepted by revised narrow structural checks | **7,805,387** |
-| Quarantined for structural/timestamp errors | **7,133** |
-| Short rides under 60 seconds, review only | **16,709** |
+| Measure | Result | Interpretation |
+|---|---:|---|
+| Raw trip records audited | **7,812,520** | 12 monthly 2025 Bike Share Toronto CSV exports |
+| Narrow structural-rule exclusions | **7,133** | Invalid identifiers, durations or timestamps under [documented policy](docs/methodology_reassessment.md); not all possible bad data |
+| Short rides flagged for *review* | **16,709** | Retained, not assumed to be broken sensors |
+| Observed station-hours in chronological holdout | **770,490** | Test from 2025-10-01; includes overnight arrivals into 2026-01-01 |
+| Station × weekday × hour baseline MAE | **1.5355 bikes** | Trained on earlier hours; best **of the evaluated methods** |
+| Zero-net-flow baseline MAE | **1.6321 bikes** | No movement assumed |
+| Calendar-only XGBoost MAE | **1.6443 bikes** | Tested on the same holdout; **did not outperform** the station-calendar baseline |
 
-The older report of **544,342 “corrupted” rows** resulted from IQR/short-trip exclusion rules and is a **legacy policy outcome, not proof of corruption**. The old ~1.7-bike forecast MAE also needs to be rerun under correctly chronological validation; it is **not** the verified score of the revised model. See [methodological reassessment](docs/methodology_reassessment.md).
+**Model comparison:** The baseline uses all 2,516,387 earlier observed station-hours; the XGBoost experiment uses a fixed 950,000-row training sample from that period to bound memory. This is an exploratory comparison, not a claim that all XGBoost configurations are inferior. Both evaluations are **database-free** and directly reproducible from public trip CSVs. The database-dependent weather/XGBoost model is implemented but **has not been rerun or validated on a rebuilt weather warehouse**. See [model evidence and limitations](docs/case_study.md).
 
-## Reproducible source-only holdout baseline (no database required)
+## Evidence-first workflow
 
-A separate pure-Python pipeline computes aggregated station-hour flows directly from the raw 2025 trip files and **trains using only January–September, evaluating October–December**. On **770,490 observed station-hours** in the held-out quarter:
+```text
+2025 monthly trip files (raw; never committed)
+        |
+        v
+Source schema + timestamp + ID checks ----> Quarantine demonstrably invalid rows
+        |                                    Review very short/long trips separately
+        v
+Hourly station arrivals and departures
+        |                                    Net flow = arrivals - departures
+        v
+Jan–Sep historical training         Oct–Dec chronological holdout
+        |                                    No future-period labels in training
+        v
+Station × weekday × hour baseline   Calendar-only XGBoost experiment
+        |                                    Compare the same holdout MAE
+        v
+Operational diagnostics / hypothetical net-flow scenarios
+        |
+        v
+BI feed / presentation — NO confirmed stockout or revenue-loss claims
+```
 
-- **Station × weekday × hour historical mean MAE: 1.5355 bikes**.
-- Station-only historical mean MAE: 1.6455 bikes.
-- No-change (zero net movement) MAE: 1.6321 bikes.
+## What is built
 
-This validates a transparent *baseline*, not the revised weather-XGBoost model. Station-hours with no recorded trips aren't included; the measurement is not a stockout score. Reproduce locally using `python src/offline_flow_baseline.py` and review `reports/offline_flow_baseline.json`. See [the methodological reassessment](docs/methodology_reassessment.md).
-
-## Why net flow is not stockout risk
-
-Observed hourly `arrivals − departures` is an interpretable station movement metric; it does not reveal whether a dock was actually empty or full. The reporting code therefore **does not calculate measured missed fares, guaranteed truck moves or confirmed stockouts**. Those require actual station capacity/availability snapshots and documented assumptions. The old $4.50 × negative net-flow “lost revenue” proxy has been removed from the SQL reporting views.
-
-## Source layout
-
-| Path | Role |
+| Layer | Relevant implementation |
 |---|---|
-| `src/quality_policy.py` | Structural rejection vs review-only anomalies |
-| `src/etl_master_pipeline.py` | Historical trip validation and database loading |
-| `src/ingestion_stations.py` | Station API fetch and safe PostgreSQL upsert |
-| `src/ingestion_weather.py` | Complete-year download then weather upsert |
-| `sql/create_tables.sql` | Database schema and constraints |
-| `sql/business_metrics.sql` | Honest observed activity and movement metrics |
-| `src/forecast_validation.py` | Time-aligned evaluation and no-skill baseline |
-| `src/offline_flow_baseline.py` | Fully reproducible raw-CSV chronological benchmark |
-| `src/train_model.py` | Model training, validation JSON, and artifact export |
-| `src/deploy_forecast.py` | Assumption-labelled future scenario; safe forecast upsert |
-| `src/generate_business_metrics.py` | Local CSV feeds for Tableau |
-| `tests/test_methodology.py` | Synthetic methodology tests |
-| `docs/methodology_reassessment.md` | Assumptions, changes and limitations |
+| Source validation | [`src/quality_policy.py`](src/quality_policy.py): structural rejection and review-only duration flags |
+| Transaction ETL | [`src/etl_master_pipeline.py`](src/etl_master_pipeline.py): schema normalization, station metadata, PostgreSQL loading |
+| Relational model | [`sql/create_tables.sql`](sql/create_tables.sql) and [`sql/business_metrics.sql`](sql/business_metrics.sql): trip, station, weather and descriptive movement views |
+| Reproducible holdout | [`src/offline_flow_baseline.py`](src/offline_flow_baseline.py): public CSVs → station-hours → historical baselines |
+| Model comparison | [`src/evaluate_calendar_xgboost_offline.py`](src/evaluate_calendar_xgboost_offline.py): separate database-free calendar-only XGBoost check |
+| Weather-model prototype | [`src/train_model.py`](src/train_model.py): chronological folds and trained-only weather imputation; requires rebuilt local PostgreSQL |
+| Hypothetical scenario | [`src/deploy_forecast.py`](src/deploy_forecast.py): uses assumed future weather for net movement only |
+| BI export | [`src/generate_business_metrics.py`](src/generate_business_metrics.py): local CSVs; **not** an automatic Tableau Public publication |
+| Quality assurance | [`tests/`](tests) and [GitHub Actions](.github/workflows/tests.yml) |
 
-## Run locally
+## Reproduce the verified figures without PostgreSQL
 
-1. Install Python dependencies: `pip install -r requirements.txt`.
-2. Ensure `psql` and a local PostgreSQL database are available. Add your own Git-ignored `.env` with `DB_USER`, `DB_PASS`, `DB_HOST`, `DB_PORT`, and `DB_NAME`.
-3. Place publicly obtained 2025 trip logs in `data/raw/bikeshare-ridership-2025/`.
-4. Run `python -m unittest discover -s tests -p 'test_methodology.py' -v`.
-5. Run `./run_pipeline.sh` and inspect `reports/bike_forecast_validation.json` before describing predictive performance.
-6. The external [Tableau dashboard](https://public.tableau.com/app/profile/minsu.kim8285/viz/ProactiveBikeShareLogisticsEngine/Sheet1) **currently depicts the legacy analysis**. It requires a manual data refresh and field relabelling and must not be cited as the revised result yet.
+```bash
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 
-**Scope:** Educational analytics on historic open data. Neither financial losses nor a live operational rollout have been independently established.
+# Place the source 2025 CSV files under data/raw/bikeshare-ridership-2025/
+python src/offline_flow_baseline.py
+python src/evaluate_calendar_xgboost_offline.py
+python -m unittest discover -s tests -p 'test_methodology.py' -v
+python -m unittest discover -s tests -p 'test_offline_flow_baseline.py' -v
+python -m unittest discover -s tests -p 'test_offline_calendar_model.py' -v
+```
+
+The first two commands generate Git-ignored aggregate JSON reports. The values in [`docs/verification/`](docs/verification) are documented results of the supplied archives and are **not** a substitute for rerunning against your copy of the underlying CSVs. Data source and cutoffs are specified in [the case study](docs/case_study.md).
+
+## Full local warehouse and refreshed Tableau
+
+The additional PostgreSQL + weather pipeline and Tableau presentation require your own local PostgreSQL service and external Tableau account. I can't claim these have been executed end to end or republished. Follow the precise [local execution and Tableau refresh guide](docs/LOCAL_RUN_AND_TABLEAU.md) and inspect `reports/bike_forecast_validation.json` before citing any weather-model score.
+
+## Read more
+
+- [Full case study: objective → decision → model evidence → limitations](docs/case_study.md)
+- [Methodology reassessment and audit policy](docs/methodology_reassessment.md)
+- [Verified source-only baseline report](docs/verification/offline_flow_baseline.json)
+- [Verified experimental XGBoost comparison](docs/verification/holdout_calendar_xgboost.json)
+- [View the original Tableau workbook — **legacy, not yet synchronized**](https://public.tableau.com/app/profile/minsu.kim8285/viz/ProactiveBikeShareLogisticsEngine/Sheet1)
+
+**Practical interpretation:** The model can help prioritize *which time-of-day and station patterns deserve an availability-data investigation*. It does not independently prescribe truck dispatches, quantify ROI, or predict actual dock availability.
