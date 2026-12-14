@@ -1,6 +1,7 @@
 """Download a complete year of weather before touching PostgreSQL weather rows."""
 from __future__ import annotations
 import io
+import csv
 import os
 from pathlib import Path
 import pandas as pd
@@ -18,8 +19,38 @@ def get_engine():
 
 
 def normalize_weather_csv(body:str)->pd.DataFrame:
-    data=pd.read_csv(io.StringIO(body))
-    if data.empty:raise ValueError('Empty weather result')
+    """Read ECCC hourly CSV, which may begin with metadata/preamble rows.
+
+    Find the real column header rather than assuming it is the first line.
+    Refuse non-CSV/server error pages rather than accidentally importing them.
+    """
+    if not isinstance(body, str) or not body.strip():
+        raise ValueError('Empty ECCC response, expected an hourly climate CSV')
+    lines = body.lstrip('\ufeff').splitlines(keepends=True)
+    header_line = None
+    for i, line in enumerate(lines[:150]):
+        try:
+            headings = next(csv.reader([line]))
+        except csv.Error:
+            continue
+        fields = [str(field).strip().lower() for field in headings]
+        if len(fields) >= 2 and any(field.startswith('date/time') for field in fields) and any(
+            field.startswith('temp ') or field.startswith('temp(') for field in fields
+        ):
+            header_line = i
+            break
+    if header_line is None:
+        snippet = ' '.join(body[:250].split())
+        raise ValueError(
+            f'ECCC response lacks an hourly CSV Date/Time + Temp header. '
+            f'Possible API error or changed response format. First characters: {snippet!r}'
+        )
+    try:
+        data = pd.read_csv(io.StringIO(''.join(lines[header_line:])), low_memory=False)
+    except pd.errors.ParserError as exc:
+        raise ValueError(f'ECCC hourly CSV body is malformed after header line {header_line + 1}: {exc}') from exc
+    if data.empty:
+        raise ValueError('Empty hourly weather CSV after header')
     data.columns=[str(c).strip().lower().replace(' ','_') for c in data.columns]
     mapping={
         'temp_(°c)':'temperature_celsius',
@@ -46,7 +77,14 @@ def ingest_full_year_weather(year:int=2025,station_id:int=51459):
     for month in range(1,13):
         r=requests.get(url,params={'format':'csv','stationID':station_id,'Year':year,'Month':month,'Day':1,'timeframe':1},timeout=90)
         r.raise_for_status()
-        frame=normalize_weather_csv(r.content.decode('utf-8-sig',errors='replace'))
+        try:
+            frame=normalize_weather_csv(r.content.decode('utf-8-sig',errors='replace'))
+        except ValueError as exc:
+            raise ValueError(
+                f'Cannot parse ECCC station {station_id}, {year}-{month:02d} '
+                f'(HTTP {r.status_code}, Content-Type {r.headers.get("content-type", "unknown")!r}): {exc}. '
+                'No weather database rows have been changed.'
+            ) from exc
         if frame.empty:raise ValueError(f'No weather rows for {year}-{month:02d}; no DB rows changed')
         parts.append(frame)
     weather=pd.concat(parts,ignore_index=True).drop_duplicates('datetime_local',keep='last')
