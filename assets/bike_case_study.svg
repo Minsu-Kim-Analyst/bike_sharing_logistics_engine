@@ -20,7 +20,7 @@
 <text x="72" y="458" fill="#44d9cb" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="20" font-weight="750" text-anchor="start" letter-spacing="1.7">OUT-OF-TIME MODEL CHECK</text>
 <text x="72" y="494" fill="#e7f3ff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="28" font-weight="700" text-anchor="start" letter-spacing="0">Error on held-out station-hour net movement</text>
 <text x="74" y="525" fill="#9bb3cc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="450" text-anchor="start" letter-spacing="0">Mean absolute error, bikes per observed station-hour  ·  lower is better</text>
-<text x="74" y="574" fill="#e7f3ff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="20" font-weight="650" text-anchor="start" letter-spacing="0">Station × weekday × hour mean</text>
+<text x="74" y="574" fill="#e7f3ff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="20" font-weight="650" text-anchor="start" letter-spacing="0">Station-calendar mean</text>
 <rect x="402" y="554" width="543" height="32" rx="10" fill="#172f46"/>
 <rect x="402" y="554" width="463" height="32" rx="10" fill="url(#bar)"/>
 <text x="970" y="578" fill="#44d9cb" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="26" font-weight="720" text-anchor="start" letter-spacing="0">1.5355</text>
