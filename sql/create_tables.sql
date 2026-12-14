@@ -5,11 +5,15 @@
 -- 1. Create the Stations Dimension (Slowly Changing)
 CREATE TABLE IF NOT EXISTS dim_stations (
     station_id INT PRIMARY KEY,
-    name VARCHAR(255),
+    name TEXT,
     lat DECIMAL(9,6),
     lon DECIMAL(9,6),
     capacity INT
 );
+
+-- Upgrading an existing installation: CREATE TABLE IF NOT EXISTS does not
+-- alter pre-existing VARCHAR(255) columns. This migration is safe to rerun.
+ALTER TABLE dim_stations ALTER COLUMN name TYPE TEXT;
 
 -- 2. Create the Weather Dimension (Hourly Fact-Context)
 CREATE TABLE IF NOT EXISTS dim_weather (
