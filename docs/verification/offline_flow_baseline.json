@@ -1,0 +1,14 @@
+{
+  "raw_trip_records": 7812520,
+  "accepted_structural_rules": 7805387,
+  "quarantined_structural_rules": 7133,
+  "short_ride_review_only": 16709,
+  "train_until": "2025-09-30 23:00:00",
+  "test_from": "2025-10-01 00:00:00",
+  "train_station_hours_observed": 2516387,
+  "test_station_hours_observed": 770490,
+  "station_calendar_baseline_mae": 1.5355,
+  "station_only_baseline_mae": 1.6455,
+  "zero_net_flow_baseline_mae": 1.6321,
+  "limitation": "Only observed, active station-hours; no true inventory snapshots, missing activity hours, weather controls or financial outcome. Historical holdout baseline only."
+}

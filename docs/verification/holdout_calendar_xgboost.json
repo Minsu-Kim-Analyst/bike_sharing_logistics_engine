@@ -1,0 +1,20 @@
+{
+  "raw_trip_records": 7812520,
+  "accepted_structural_rules": 7805387,
+  "quarantined_structural_rules": 7133,
+  "short_ride_review_only": 16709,
+  "model": "XGBoost calendar-only, 160 estimators depth 6, station ID + calendar features",
+  "source": "User-uploaded original Bike Share Toronto 2025 trip CSVs, structurally filtered",
+  "train_start": "2025-01-01 00:00:00",
+  "train_end": "2025-09-30 23:00:00",
+  "test_start": "2025-10-01 00:00:00",
+  "test_end": "2026-01-01 04:00:00",
+  "training_station_hours_total": 2516387,
+  "training_sample_rows": 950000,
+  "holdout_observed_station_hours": 770490,
+  "xgb_holdout_mae": 1.6443,
+  "calendar_baseline_holdout_mae": 1.5355,
+  "zero_flow_holdout_mae": 1.6321,
+  "no_station_inventory": "Not stockout probability or lost fares; observed station-hour net movement only",
+  "caveat": "Training uses a fixed 950k-row random sample from Jan-Sep; holdout is all observed Oct-Dec 2025 station-hours; no weather or zero-activity hours."
+}

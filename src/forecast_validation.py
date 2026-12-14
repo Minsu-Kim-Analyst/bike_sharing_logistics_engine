@@ -34,14 +34,22 @@ def fit_weather_values(train:pd.DataFrame,other:pd.DataFrame)->tuple[pd.DataFram
     return (train[FEATURES].fillna(values),other[FEATURES].fillna(values),values)
 
 
-def station_calendar_baseline(train:pd.DataFrame,test:pd.DataFrame)->np.ndarray:
-    """Simple station / weekday / hour historical mean with robust fallbacks."""
-    by_calendar=train.groupby(['station_id','day_of_week','hour_of_day'])['net_inventory_change'].mean()
-    by_station=train.groupby('station_id')['net_inventory_change'].mean()
-    overall=float(train['net_inventory_change'].mean())
-    lookup=test.set_index(['station_id','day_of_week','hour_of_day']).index.map(by_calendar)
-    result=pd.Series(lookup,index=test.index,dtype='float64')
-    result=result.fillna(test['station_id'].map(by_station)).fillna(overall)
+def station_calendar_baseline(train: pd.DataFrame, test: pd.DataFrame) -> np.ndarray:
+    """Historical station × weekday × hour mean with robust fallbacks.
+
+    Use a vectorized join rather than slow per-row MultiIndex lookups; the
+    results are identical to the previous definition on synthetic fixtures.
+    Only the training subset is used to calculate the means.
+    """
+    keys = ['station_id', 'day_of_week', 'hour_of_day']
+    by_calendar = (train.groupby(keys, as_index=False)['net_inventory_change']
+                   .mean().rename(columns={'net_inventory_change': 'calendar_prediction'}))
+    by_station = train.groupby('station_id')['net_inventory_change'].mean()
+    overall = float(train['net_inventory_change'].mean())
+    lookup = test[keys].reset_index(drop=True).merge(
+        by_calendar, on=keys, how='left', sort=False, validate='many_to_one')
+    by_station_lookup = test['station_id'].reset_index(drop=True).map(by_station)
+    result = lookup['calendar_prediction'].fillna(by_station_lookup).fillna(overall)
     return result.to_numpy(dtype='float64')
 
 

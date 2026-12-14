@@ -1,0 +1,39 @@
+name: Render verified portfolio preview PNG
+on:
+  push:
+    branches:
+      - main
+      - feature/portfolio-presentation-2026
+    paths:
+      - assets/bike_case_study.svg
+      - scripts/render_preview_png.py
+      - .github/workflows/render-portfolio-preview.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install renderer
+        run: python -m pip install 'CairoSVG==2.8.2'
+      - name: Render labelled project summary (not a Tableau screenshot)
+        run: python scripts/render_preview_png.py assets/bike_case_study.svg assets/dashboard_preview.png
+      - name: Commit deterministic preview PNG if changed
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/dashboard_preview.png
+          if ! git diff --cached --quiet; then
+            git commit -m 'docs: refresh validated case-study preview PNG [skip ci]'
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo 'Preview already up to date'
+          fi
