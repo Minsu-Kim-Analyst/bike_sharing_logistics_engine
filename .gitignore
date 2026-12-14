@@ -18,3 +18,11 @@ data/quarantine/
 
 # OS generated files
 .DS_Store
+
+# New validated model and generated audit outputs
+models/validated_calendar_model.joblib
+reports/
+
+# Prevent committing stale or locally retrained model binaries
+models/*.pkl
+models/*.joblib

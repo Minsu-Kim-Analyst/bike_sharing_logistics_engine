@@ -11,3 +11,11 @@ psycopg2-binary==2.9.12
 xgboost==3.2.0
 scikit-learn==1.8.0
 joblib==1.5.3
+
+# API, database orchestration, validation and diagnostics
+SQLAlchemy>=2.0,<3
+requests>=2.31,<3
+holidays>=0.60
+pytest>=8,<10
+matplotlib>=3.8
+seaborn>=0.13

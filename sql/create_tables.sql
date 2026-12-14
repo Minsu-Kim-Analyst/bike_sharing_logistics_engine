@@ -34,8 +34,8 @@ CREATE TABLE IF NOT EXISTS fact_trips (
 );
 
 -- 4. Create Indexes for High-Speed Querying
-CREATE INDEX idx_fact_start_time ON fact_trips(start_time);
-CREATE INDEX idx_fact_start_station ON fact_trips(start_station_id);
+CREATE INDEX IF NOT EXISTS idx_fact_start_time ON fact_trips(start_time);
+CREATE INDEX IF NOT EXISTS idx_fact_start_station ON fact_trips(start_station_id);
 
 -- 5. Create Machine Learning Output Table (Forecasts)
 CREATE TABLE IF NOT EXISTS fact_forecasts (

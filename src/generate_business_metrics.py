@@ -35,8 +35,8 @@ def export_all_tableau_feeds():
             file_path = out_dir / f"{view.replace('view_tableau_', '')}.csv"
             df.to_csv(file_path, index=False)
             print(f" -> Exported {file_path.name}")
-        except Exception as e:
-            print(f" -> Skipping {view}: Ensure the view is created in PostgreSQL.")
+        except Exception as exc:
+            raise RuntimeError(f"Missing or broken SQL reporting view {view}; stopping Tableau export") from exc
 
     # 2. Extract the Predictive Forecast Map (Formerly extract_for_tableau.py)
     forecast_query = """
@@ -48,9 +48,9 @@ def export_all_tableau_feeds():
         s.lon as longitude, 
         f.predicted_net_inventory_change as net_inventory_change,
         CASE 
-            WHEN f.predicted_net_inventory_change <= -10 THEN 'Critical Drain'
-            WHEN f.predicted_net_inventory_change >= 10 THEN 'Critical Overflow'
-            ELSE 'Stable'
+            WHEN f.predicted_net_inventory_change <= -10 THEN 'High net outflow scenario'
+            WHEN f.predicted_net_inventory_change >= 10 THEN 'High net inflow scenario'
+            ELSE 'Near-balanced net flow scenario'
         END as risk_category
     FROM fact_forecasts f
     JOIN dim_stations s ON f.station_id = s.station_id;
@@ -61,10 +61,10 @@ def export_all_tableau_feeds():
         forecast_path = out_dir / "forecast_map.csv"
         df_forecast.to_csv(forecast_path, index=False)
         print(f" -> Exported forecast_map.csv ({len(df_forecast):,} rows)")
-    except Exception as e:
-        print(f" -> Forecast extraction failed: {e}")
+    except Exception as exc:
+        raise RuntimeError("Failed to export scenario forecast map") from exc
 
-    print("All BI Feeds successfully staged for Tableau.")
+    print("Revised BI feeds exported. Refresh and relabel the external Tableau workbook; legacy revenue-loss views are no longer valid.")
 
 if __name__ == "__main__":
     export_all_tableau_feeds()

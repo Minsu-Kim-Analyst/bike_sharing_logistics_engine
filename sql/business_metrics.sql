@@ -1,6 +1,5 @@
--- =========================================================
--- 0. TEARDOWN EXISTING VIEWS (Prevents schema conflicts)
--- =========================================================
+-- Reporting views: metrics describe observed trips and net movements.
+-- They do not claim stockouts, truck moves, or lost fare revenue.
 DROP VIEW IF EXISTS view_tableau_weather CASCADE;
 DROP VIEW IF EXISTS view_tableau_archetypes CASCADE;
 DROP VIEW IF EXISTS view_tableau_temporal CASCADE;
@@ -8,91 +7,70 @@ DROP VIEW IF EXISTS view_tableau_scorecard CASCADE;
 DROP VIEW IF EXISTS view_asset_trajectories CASCADE;
 DROP VIEW IF EXISTS view_hourly_inventory_delta CASCADE;
 
--- =========================================================
--- 1. BASE VIEW: HOURLY INVENTORY DELTA
--- =========================================================
 CREATE VIEW view_hourly_inventory_delta AS
 WITH outbound AS (
-    SELECT start_station_id as station_id, DATE_TRUNC('hour', start_time) as demand_hour, COUNT(trip_id) as bikes_out
-    FROM fact_trips GROUP BY 1, 2
-),
-inbound AS (
-    SELECT end_station_id as station_id, DATE_TRUNC('hour', end_time) as demand_hour, COUNT(trip_id) as bikes_in
-    FROM fact_trips GROUP BY 1, 2
+    SELECT start_station_id AS station_id, DATE_TRUNC('hour', start_time) AS demand_hour,
+           COUNT(*) AS outbound_volume
+    FROM fact_trips GROUP BY 1,2
+), inbound AS (
+    SELECT end_station_id AS station_id, DATE_TRUNC('hour', end_time) AS demand_hour,
+           COUNT(*) AS inbound_volume
+    FROM fact_trips GROUP BY 1,2
 )
-SELECT 
-    COALESCE(o.station_id, i.station_id) as station_id,
-    COALESCE(o.demand_hour, i.demand_hour) as demand_hour,
-    COALESCE(i.bikes_in, 0) as inbound_volume,
-    COALESCE(o.bikes_out, 0) as outbound_volume,
-    COALESCE(i.bikes_in, 0) - COALESCE(o.bikes_out, 0) as net_inventory_change
-FROM outbound o
-FULL OUTER JOIN inbound i ON o.station_id = i.station_id AND o.demand_hour = i.demand_hour;
+SELECT COALESCE(o.station_id,i.station_id) AS station_id,
+       COALESCE(o.demand_hour,i.demand_hour) AS demand_hour,
+       COALESCE(i.inbound_volume,0) AS inbound_volume,
+       COALESCE(o.outbound_volume,0) AS outbound_volume,
+       COALESCE(i.inbound_volume,0)-COALESCE(o.outbound_volume,0) AS net_inventory_change
+FROM outbound o FULL OUTER JOIN inbound i
+ON o.station_id=i.station_id AND o.demand_hour=i.demand_hour;
 
--- =========================================================
--- 2. ASSET TRAJECTORY VIEW (Window Functions)
--- =========================================================
+-- A mismatch could represent truck rebalancing, recording error, maintenance,
+-- or a missing ride. Do not label these records confirmed truck movements.
 CREATE VIEW view_asset_trajectories AS
-WITH chronological_bike_log AS (
-    SELECT 
-        bike_id, start_station_id, start_time,
-        LAG(end_station_id) OVER(PARTITION BY bike_id ORDER BY start_time) as previous_end_station_id
-    FROM fact_trips
+WITH consecutive AS (
+    SELECT bike_id,start_station_id,start_time,
+      LAG(end_station_id) OVER (PARTITION BY bike_id ORDER BY start_time) AS previous_end_station_id
+    FROM fact_trips WHERE bike_id IS NOT NULL
 )
-SELECT 
-    bike_id,
-    CASE 
-        WHEN previous_end_station_id IS NULL THEN 0
-        WHEN start_station_id <> previous_end_station_id THEN 1
-        ELSE 0
-    END as was_system_rebalanced
-FROM chronological_bike_log;
+SELECT bike_id,start_time,CASE WHEN previous_end_station_id IS NULL THEN 0
+     WHEN start_station_id IS DISTINCT FROM previous_end_station_id THEN 1 ELSE 0 END
+     AS location_discontinuity_flag
+FROM consecutive;
 
--- =========================================================
--- 3. TABLEAU EXPORT VIEWS
--- =========================================================
-
--- Executive Scorecard View 
 CREATE VIEW view_tableau_scorecard AS
-SELECT 
-    (SELECT COUNT(DISTINCT station_id) FROM dim_stations) AS total_network_stations,
-    (SELECT COUNT(*) FROM fact_trips) AS total_monthly_ridership,
-    (SELECT SUM(was_system_rebalanced) FROM view_asset_trajectories) AS manual_truck_moves_detected,
-    SUM(ABS(CASE WHEN net_inventory_change < 0 THEN net_inventory_change ELSE 0 END)) * 4.50 AS total_gross_revenue_loss
+SELECT (SELECT COUNT(*) FROM dim_stations) AS total_network_stations,
+       (SELECT COUNT(*) FROM fact_trips) AS total_historical_trips,
+       (SELECT COUNT(*) FROM view_asset_trajectories WHERE location_discontinuity_flag=1)
+         AS location_discontinuities_review_only,
+       COALESCE(SUM(GREATEST(0,-net_inventory_change)),0) AS observed_hourly_net_outflow_activity
 FROM view_hourly_inventory_delta;
 
--- Temporal Risk View
 CREATE VIEW view_tableau_temporal AS
-SELECT 
-    EXTRACT(HOUR FROM demand_hour) AS hour_of_day,
-    SUM(ABS(CASE WHEN net_inventory_change < 0 THEN net_inventory_change ELSE 0 END)) * 4.50 AS total_hourly_revenue_loss
-FROM view_hourly_inventory_delta
-GROUP BY 1 ORDER BY total_hourly_revenue_loss DESC;
+SELECT EXTRACT(HOUR FROM demand_hour)::int AS hour_of_day,
+       SUM(GREATEST(0,-net_inventory_change)) AS hourly_net_outflow_activity,
+       SUM(outbound_volume) AS observed_departures
+FROM view_hourly_inventory_delta GROUP BY 1 ORDER BY 1;
 
--- Geospatial Archetypes View
 CREATE VIEW view_tableau_archetypes AS
-SELECT 
-    s.station_id, s.name AS station_name, s.lat AS latitude, s.lon AS longitude,
-    SUM(CASE WHEN v.net_inventory_change < 0 THEN v.net_inventory_change ELSE 0 END) AS total_bikes_lost,
-    SUM(CASE WHEN v.net_inventory_change > 0 THEN v.net_inventory_change ELSE 0 END) AS total_bikes_gained,
-    CASE 
-        WHEN SUM(v.net_inventory_change) <= -50 THEN 'High-Risk Source (Drains)'
-        WHEN SUM(v.net_inventory_change) >= 50 THEN 'High-Risk Sink (Overflows)'
-        ELSE 'Self-Balancing (Stable)'
-    END AS operational_archetype
-FROM view_hourly_inventory_delta v
-JOIN dim_stations s ON v.station_id = s.station_id
-GROUP BY 1, 2, 3, 4;
+SELECT s.station_id,s.name AS station_name,s.lat AS latitude,s.lon AS longitude,
+       SUM(v.net_inventory_change) AS cumulative_net_bike_flow,
+       SUM(v.outbound_volume) AS departures,
+       SUM(v.inbound_volume) AS arrivals,
+       CASE WHEN SUM(v.net_inventory_change)<=-50 THEN 'Historical Net Source'
+            WHEN SUM(v.net_inventory_change)>=50 THEN 'Historical Net Sink'
+            ELSE 'Historically Balanced Net Flow' END AS observed_flow_group
+FROM view_hourly_inventory_delta v JOIN dim_stations s ON v.station_id=s.station_id
+GROUP BY 1,2,3,4;
 
--- Weather Impact View
 CREATE VIEW view_tableau_weather AS
-SELECT 
-    CASE 
-        WHEN w.precipitation_mm = 0 THEN 'Clear / Dry'
-        WHEN w.precipitation_mm > 0 AND w.precipitation_mm <= 2.5 THEN 'Light Rain'
-        ELSE 'Heavy Rain'
-    END AS weather_condition,
-    SUM(ABS(CASE WHEN v.net_inventory_change < 0 THEN v.net_inventory_change ELSE 0 END)) * 4.50 AS total_weather_revenue_loss
+SELECT CASE WHEN w.precipitation_mm=0 THEN 'Dry'
+            WHEN w.precipitation_mm<=2.5 THEN 'Light precipitation'
+            WHEN w.precipitation_mm>2.5 THEN 'Heavy precipitation'
+            ELSE 'Missing weather' END AS weather_condition,
+       SUM(v.outbound_volume) AS observed_departures,
+       SUM(GREATEST(0,-v.net_inventory_change)) AS observed_hourly_net_outflow_activity,
+       COUNT(*) AS station_hours_observed
 FROM view_hourly_inventory_delta v
-JOIN dim_weather w ON v.demand_hour = w.datetime_local
-GROUP BY 1 ORDER BY total_weather_revenue_loss DESC;
+LEFT JOIN dim_weather w ON v.demand_hour=w.datetime_local
+GROUP BY 1;
