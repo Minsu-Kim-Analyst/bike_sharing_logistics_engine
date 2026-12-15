@@ -85,6 +85,13 @@ The first two commands generate Git-ignored aggregate JSON reports. The values i
 
 **Completed locally December 14, 2026:** 1,084 current stations upserted, 8,760 ECCC Toronto Pearson hourly observations ingested, 7,812,520 source trips checked, 7,805,387 accepted trips stored, three model-vs-baseline folds evaluated, 77,976 hypothetical station-hour forecasts stored and five Tableau CSV feeds exported. The exported scorecard has 1,151 total station records, including 67 archived-station placeholders without verified coordinates. These are **local user-reported run results, not a deployed production service**. The [revised Tableau workbook](https://public.tableau.com/app/profile/minsu.kim1120/viz/Toronto_Bike_Share_Portfolio_Redesigned/012025HistoricalNetwork) was published to Tableau Public after creating Hyper extracts; precipitation-based weather categorization still needs diagnosis. The historical view has been visually reviewed from an author-provided screenshot, although the scatterplot still uses coordinate axes rather than a true basemap and interactivity has not been independently verified. See [evidence and cautions](docs/verification/2026-12-14-local-pipeline.md) and [Tableau publishing guide](docs/LOCAL_RUN_AND_TABLEAU.md).
 
+## Repository integrity and authored Tableau assets
+
+- The obsolete notebook outlier plot and Word report were removed from the current tree because they labelled anomalies as proven dock failures or lost revenue. They remain retrievable in Git history for provenance.
+- The source-only tests now include the trip quality contract in CI. Use `python -m unittest discover -s tests -p 'test_*.py' -v` to run all current tests.
+- The public Tableau output is **not** itself a complete source-controlled editable workbook. Preserve your local `.twbx` and Hyper extract generator/redesign scripts; see [Tableau authoring provenance](docs/TABLEAU_AUTHORING_PROVENANCE.md).
+- Weather-availability checks can be run using [SQL diagnostics](scripts/diagnose_weather.sql); precipitation effects are **not** established.
+
 ## Read more
 
 - [Full case study: objective → decision → model evidence → limitations](docs/case_study.md)
