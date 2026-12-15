@@ -1,6 +1,6 @@
 # Local run and Tableau refresh — Bike Share
 
-**Status as of December 14, 2026:** Full PostgreSQL/weather ingestion, model evaluation, hypothetical scenario creation and five CSV exports were **successfully completed on the user's Mac**, using PostgreSQL 18 and an isolated `bike_share_dw_revised` database. A revised `.twbx` workbook was packaged with Hyper extracts and the author provided the [published Tableau Public link](https://public.tableau.com/app/profile/minsu.kim1120/viz/TorontoBikeShareHistoricalFlowAnalytics/012025HistoricalNetwork); rendered appearance and interactive behavior have **not** been independently inspected here. See [local verification notes](verification/2026-12-14-local-pipeline.md).
+**Status as of December 14, 2026:** Full PostgreSQL/weather ingestion, model evaluation, hypothetical scenario creation and five CSV exports were **successfully completed on the user's Mac**, using PostgreSQL 18 and an isolated `bike_share_dw_revised` database. A revised `.twbx` workbook was packaged with Hyper extracts and the author provided the [published Tableau Public link](https://public.tableau.com/app/profile/minsu.kim1120/viz/Toronto_Bike_Share_Portfolio_Redesigned/012025HistoricalNetwork); the historical network view was inspected in an author-provided screenshot, while interactive functionality and the scenario tab have not been independently verified. See [local verification notes](verification/2026-12-14-local-pipeline.md).
 
 ## A. Fast verification: no database or Tableau required
 
@@ -79,7 +79,7 @@ psql -h localhost -U bike_app -d bike_share_dw -c "SELECT COUNT(*) FROM fact_for
 
 ## C. Published Tableau workbook and refresh guidance
 
-**Revised dashboard:** [Toronto Bike Share | Historical Flow Analytics](https://public.tableau.com/app/profile/minsu.kim1120/viz/TorontoBikeShareHistoricalFlowAnalytics/012025HistoricalNetwork). The author published this new workbook after converting its data sources to Hyper extracts in December 2026. The steps below are kept for future refreshes; updating CSVs does not automatically update Tableau Public.
+**Revised dashboard:** [Toronto Bike Share | Historical Flow Analytics](https://public.tableau.com/app/profile/minsu.kim1120/viz/Toronto_Bike_Share_Portfolio_Redesigned/012025HistoricalNetwork). The author published this **redesigned** workbook after converting its data sources to Hyper extracts in December 2026. Its historical view now displays the values and chart panels in the supplied screenshot; raw axis labels and the coordinate-only geographic scatter remain optional polish items. The steps below are kept for future refreshes; updating CSVs does not automatically update Tableau Public.
 
 ### For subsequent refreshes, avoid confusing historical and scenario data
 
