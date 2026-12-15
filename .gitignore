@@ -1,6 +1,7 @@
 # Environments
 env/
 venv/
+.venv/
 .env
 
 # Jupyter Notebook checkpoints
@@ -19,6 +20,7 @@ data/quarantine/
 # OS generated files
 .DS_Store
 
+# Never commit local working environments, data, model weights or reports.
 # New validated model and generated audit outputs
 models/validated_calendar_model.joblib
 reports/
