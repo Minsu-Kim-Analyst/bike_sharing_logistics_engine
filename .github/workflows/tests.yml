@@ -1,9 +1,9 @@
-name: Bike Share synthetic methodology tests
+name: Bike Share methodology, ingestion and export regression tests
 on:
   push:
-    paths: ['src/**', 'tests/test_methodology.py', 'tests/test_offline_calendar_model.py', 'tests/test_station_ingestion.py', 'tests/test_weather_ingestion.py', 'tests/test_geomet_hourly.py', 'tests/test_tableau_export.py', 'requirements.txt', '.github/workflows/tests.yml']
+    paths: ['src/**', 'tests/**', 'sql/**', 'requirements.txt', '.github/workflows/tests.yml']
   pull_request:
-    paths: ['src/**', 'tests/test_methodology.py', 'tests/test_offline_calendar_model.py', 'tests/test_station_ingestion.py', 'tests/test_weather_ingestion.py', 'tests/test_geomet_hourly.py', 'tests/test_tableau_export.py', 'requirements.txt', '.github/workflows/tests.yml']
+    paths: ['src/**', 'tests/**', 'sql/**', 'requirements.txt', '.github/workflows/tests.yml']
 jobs:
   python-tests:
     runs-on: ubuntu-latest
@@ -11,14 +11,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.12'
       - run: python -m pip install --upgrade pip
-      - run: pip install -r requirements.txt
-      - run: python -m unittest discover -s tests -p 'test_methodology.py' -v
-      - run: python -m unittest discover -s tests -p 'test_offline_flow_baseline.py' -v
-      - run: python -m unittest discover -s tests -p 'test_offline_calendar_model.py' -v
-      - run: python -m unittest discover -s tests -p 'test_station_ingestion.py' -v
-      - run: python -m unittest discover -s tests -p 'test_weather_ingestion.py' -v
-      - run: python -m unittest discover -s tests -p 'test_geomet_hourly.py' -v
-      - run: python -m unittest discover -s tests -p 'test_tableau_export.py' -v
-      - run: python -m compileall -q src
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip check
+      - run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - run: python -m compileall -q src tests
