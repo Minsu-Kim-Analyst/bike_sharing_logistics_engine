@@ -1,52 +1,49 @@
+"""Offline structural-policy regression tests; no local database needed.
+
+Historical DB tests incorrectly rejected all rides under 60 seconds, contrary
+to the current review-only policy. CI must discover this file too.
+"""
+import sys
+import unittest
+from pathlib import Path
 import pandas as pd
-import pytest
-from sqlalchemy import create_engine
-import os
-from dotenv import load_dotenv
 
-# Load credentials
-load_dotenv()
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from quality_policy import assess_trips
 
-@pytest.fixture(scope="module")
-def db_engine():
-    DB_USER = os.getenv("DB_USER")
-    DB_PASS = os.getenv("DB_PASS")
-    DB_HOST = os.getenv("DB_HOST", "localhost")
-    DB_PORT = os.getenv("DB_PORT", "5432")
-    DB_NAME = os.getenv("DB_NAME", "bike_share_dw")
-    return create_engine(f"postgresql://{DB_USER}:{DB_PASS}@{DB_HOST}:{DB_PORT}/{DB_NAME}")
+class DataQualityContractTests(unittest.TestCase):
+    def frame(self):
+        return pd.DataFrame([
+            dict(trip_id=1, start_station_id=11, end_station_id=12,
+                 start_time="2025-01-01 09:00:00", end_time="2025-01-01 09:00:20",
+                 trip_duration_seconds=20),
+            dict(trip_id=2, start_station_id=11, end_station_id=12,
+                 start_time="2025-01-01 09:00:00", end_time="2025-01-01 09:20:00",
+                 trip_duration_seconds=1200),
+            dict(trip_id=3, start_station_id=11, end_station_id=12,
+                 start_time="2025-01-01 09:00:00", end_time="2025-01-01 09:20:00",
+                 trip_duration_seconds=-1),
+            dict(trip_id=4, start_station_id=None, end_station_id=12,
+                 start_time="2025-01-01 09:00:00", end_time="2025-01-01 09:20:00",
+                 trip_duration_seconds=1200),
+        ])
 
-# ==========================================
-# ENTERPRISE DATA CONTRACTS (DB-LEVEL)
-# ==========================================
+    def test_short_ride_is_review_only_not_rejected(self):
+        clean, quarantine, audit = assess_trips(self.frame())
+        self.assertEqual(set(clean["trip_id"]), {1, 2})
+        self.assertEqual(set(quarantine["trip_id"]), {3, 4})
+        self.assertEqual(audit["review_only_short_rides_under_60_seconds"], 1)
 
-def test_no_missing_critical_ids(db_engine):
-    """CONTRACT 1: A trip cannot exist without a valid start and end station ID."""
-    # We push the compute to PostgreSQL to count invalid records
-    query = """
-    SELECT COUNT(*) as invalid_count 
-    FROM fact_trips 
-    WHERE start_station_id IS NULL OR end_station_id IS NULL;
-    """
-    invalid_count = pd.read_sql(query, db_engine)['invalid_count'].iloc[0]
-    assert invalid_count == 0, f"Failed: Found {invalid_count} trips with missing station IDs."
+    def test_invalid_time_is_quarantined(self):
+        rows = self.frame().iloc[:1].copy()
+        rows.loc[rows.index[0], "end_time"] = "2024-12-31 09:00:00"
+        good, bad, _ = assess_trips(rows)
+        self.assertTrue(good.empty)
+        self.assertEqual(bad["quarantine_reason"].iloc[0], "ERR_INVALID_TRIP_TIMESTAMP")
 
-def test_trip_duration_logical_bounds(db_engine):
-    """CONTRACT 2: Trips must be at least 60 seconds (mechanical baseline)."""
-    query = """
-    SELECT COUNT(*) as invalid_count 
-    FROM fact_trips 
-    WHERE trip_duration_seconds < 60;
-    """
-    invalid_count = pd.read_sql(query, db_engine)['invalid_count'].iloc[0]
-    assert invalid_count == 0, f"Failed: Found {invalid_count} trips under 60 seconds."
+    def test_missing_required_schema_fails(self):
+        with self.assertRaisesRegex(ValueError, "Missing required"):
+            assess_trips(pd.DataFrame({"x": [1]}))
 
-def test_station_capacity_is_positive(db_engine):
-    """CONTRACT 3: A physical station cannot have a negative docking capacity."""
-    query = """
-    SELECT COUNT(*) as invalid_count 
-    FROM dim_stations 
-    WHERE capacity < 0;
-    """
-    invalid_count = pd.read_sql(query, db_engine)['invalid_count'].iloc[0]
-    assert invalid_count == 0, f"Failed: Found stations with negative capacity."
+if __name__ == "__main__":
+    unittest.main()

@@ -1,5 +1,5 @@
-# --- Automated Enterprise Requirements ---
-# Generated via scripts/generate_requirements.py
+# Pinned, reviewed Bike Share dependencies.
+# Do not overwrite this file from arbitrary installed package versions.
 
 # Data Engineering & Database
 pandas==2.3.3
