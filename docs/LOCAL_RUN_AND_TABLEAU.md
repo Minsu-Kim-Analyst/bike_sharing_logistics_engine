@@ -72,7 +72,7 @@ ls -lh reports/bike_forecast_validation.json models/validated_calendar_model.job
 cat reports/bike_forecast_validation.json
 ls -lh data/processed/tableau_feeds/
 psql -h localhost -U bike_app -d bike_share_dw_revised -c "SELECT COUNT(*) FROM fact_trips;"
-psql -h localhost -U bike_app -d bike_share_dw -c "SELECT COUNT(*) FROM fact_forecasts;"
+psql -h localhost -U bike_app -d bike_share_dw_revised -c "SELECT COUNT(*) FROM fact_forecasts;"
 ```
 
 **Validation protocol:** Read each chronological fold's `model_mae` alongside `calendar_baseline_mae`. If XGBoost does not beat the baseline, report that result plainly. Station IDs appearing after training, missing weather, end-of-year arrivals and rows omitted by primary-key deduplication may explain some divergence from the raw CSV benchmark.
@@ -83,8 +83,8 @@ psql -h localhost -U bike_app -d bike_share_dw -c "SELECT COUNT(*) FROM fact_for
 
 ### For subsequent refreshes, avoid confusing historical and scenario data
 
-1. Open the **new packaged `.twbx` workbook** in Tableau Desktop/Public. It contains two dashboards and embedded CSV data. Keep the original Tableau Public workbook untouched until the new file actually renders correctly.
-2. Verify the packaged CSV connections (or use **Data → New Data Source → Text file** if a connection needs repair). These files are **local** and are not automatically synchronized with Tableau Public:
+1. Open the **new packaged `.twbx` workbook** in Tableau Desktop/Public. It contains two dashboards and embedded Hyper extracts (converted locally from the five BI-feed CSVs). The original Tableau Public workbook remains a clearly marked legacy publication, not the current portfolio deliverable.
+2. Verify the packaged Hyper extract connections (or use **Data → New Data Source → Text file** if a connection needs repair). These files are **local** and are not automatically synchronized with Tableau Public:
 
 | File | Recommended Tableau worksheet | Relevant fields |
 |---|---|---|
