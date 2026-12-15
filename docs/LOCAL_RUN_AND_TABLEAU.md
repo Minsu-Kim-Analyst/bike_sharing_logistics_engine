@@ -1,6 +1,6 @@
 # Local run and Tableau refresh — Bike Share
 
-**Status as of December 14, 2026:** Full PostgreSQL/weather ingestion, model evaluation, hypothetical scenario creation and five CSV exports were **successfully completed on the user's Mac**, using PostgreSQL 18 and an isolated `bike_share_dw_revised` database. A revised `.twbx` workbook has been prepared separately from the exported feeds; **Tableau Desktop compatibility and Tableau Public publication remain unverified**. See [local verification notes](verification/2026-12-14-local-pipeline.md).
+**Status as of December 14, 2026:** Full PostgreSQL/weather ingestion, model evaluation, hypothetical scenario creation and five CSV exports were **successfully completed on the user's Mac**, using PostgreSQL 18 and an isolated `bike_share_dw_revised` database. A revised `.twbx` workbook was packaged with Hyper extracts and the author provided the [published Tableau Public link](https://public.tableau.com/app/profile/minsu.kim1120/viz/TorontoBikeShareHistoricalFlowAnalytics/012025HistoricalNetwork); rendered appearance and interactive behavior have **not** been independently inspected here. See [local verification notes](verification/2026-12-14-local-pipeline.md).
 
 ## A. Fast verification: no database or Tableau required
 
@@ -77,7 +77,11 @@ psql -h localhost -U bike_app -d bike_share_dw -c "SELECT COUNT(*) FROM fact_for
 
 **Validation protocol:** Read each chronological fold's `model_mae` alongside `calendar_baseline_mae`. If XGBoost does not beat the baseline, report that result plainly. Station IDs appearing after training, missing weather, end-of-year arrivals and rows omitted by primary-key deduplication may explain some divergence from the raw CSV benchmark.
 
-## C. Refresh Tableau Public without confusing historical and scenario data
+## C. Published Tableau workbook and refresh guidance
+
+**Revised dashboard:** [Toronto Bike Share | Historical Flow Analytics](https://public.tableau.com/app/profile/minsu.kim1120/viz/TorontoBikeShareHistoricalFlowAnalytics/012025HistoricalNetwork). The author published this new workbook after converting its data sources to Hyper extracts in December 2026. The steps below are kept for future refreshes; updating CSVs does not automatically update Tableau Public.
+
+### For subsequent refreshes, avoid confusing historical and scenario data
 
 1. Open the **new packaged `.twbx` workbook** in Tableau Desktop/Public. It contains two dashboards and embedded CSV data. Keep the original Tableau Public workbook untouched until the new file actually renders correctly.
 2. Verify the packaged CSV connections (or use **Data → New Data Source → Text file** if a connection needs repair). These files are **local** and are not automatically synchronized with Tableau Public:
@@ -94,7 +98,7 @@ psql -h localhost -U bike_app -d bike_share_dw -c "SELECT COUNT(*) FROM fact_for
 4. Use three explicitly labelled dashboard sections: **Observed 2025 movements**, **Data-quality and diagnostics**, and **Hypothetical weather scenario**. For the map tooltip, use wording such as `Scenario net flow (bikes/hour)` rather than `Predicted station inventory`.
 5. For each map, confirm that archived stations with missing coordinates are filtered rather than plotted at a default downtown location. Document that station metadata was gathered later and may not represent 2025 capacity.
 6. Set dashboard title to `Toronto Bike Share | Historical Flow Analytics` and add a small footer: `Portfolio study. Net movement ≠ confirmed stockout, dispatch action or lost revenue. Weather scenario is hypothetical.`
-7. **File → Save to Tableau Public** (or the equivalent publish flow). Confirm the published URL works in a private/incognito browser and that no raw, personal or credential-bearing fields appear. Then update the README status sentence to point to the *refreshed* workbook.
+7. For future revisions, **File → Save to Tableau Public** (or equivalent) with compatible Hyper extracts. Verify the updated public URL works in a private/incognito browser and that no raw, personal or credential-bearing fields appear. The README now links to the author's published workbook.
 
 If you don't have the original `.twb`/`.twbx` workbook locally, you can rebuild from these CSV feeds rather than trying to edit the online published screenshot; a static PNG cannot update a Tableau workbook.
 

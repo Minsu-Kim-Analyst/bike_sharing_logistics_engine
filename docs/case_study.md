@@ -42,6 +42,10 @@ Detailed aggregate JSON is checked into `docs/verification/` and can be recreate
 
 This study supports **station-hour demand pattern exploration and monitoring prioritization**. Before implementing operational dispatch decisions, obtain historical station availability and capacity snapshots, review seasonal station changes, establish an action threshold and evaluate false alarms and missed service events. Only then can capacity constraints or economic outcomes be assessed.
 
+## Published visualization
+
+**[Toronto Bike Share | Historical Flow Analytics — Tableau Public](https://public.tableau.com/app/profile/minsu.kim1120/viz/TorontoBikeShareHistoricalFlowAnalytics/012025HistoricalNetwork)**. Published using Hyper extracts derived from the five warehouse CSV feeds; historical flows and hypothetical scenario are distinct. Weather classification remains unresolved, and net flows are not confirmed stockouts, truck moves or lost revenue.
+
 ## Technical architecture
 
 `CSV + current station metadata + climate history` → conservative ETL → PostgreSQL fact/dimensions → observed hourly SQL views → chronological validation + baselines → hypothetical future scenarios → Tableau-oriented exported CSV.
@@ -58,6 +62,6 @@ The original repository used an IQR duration cutoff to quarantine approximately 
 - A complete station-hour panel, including zero-activity station-hours.
 - Diagnose weather-feature availability/join coverage and rerun a properly documented weather-ablation comparison. The weather/calendar XGBoost was run locally but has not established a benefit over the historical calendar baseline.
 - A well-defined, out-of-sample availability-aware stockout metric, plus tests of actual actions and costs.
-- Desktop compatibility check and publication of the prepared revised Tableau workbook, with updated scope labels.
+- Independent visual/interactivity review of the [published Tableau dashboard](https://public.tableau.com/app/profile/minsu.kim1120/viz/TorontoBikeShareHistoricalFlowAnalytics/012025HistoricalNetwork); confirm field labels, tooltips, maps and privacy. The author's public URL was not independently rendered here.
 
 See [local execution and Tableau refresh steps](LOCAL_RUN_AND_TABLEAU.md).

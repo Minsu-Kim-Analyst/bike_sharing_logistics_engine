@@ -6,9 +6,11 @@
 
 <p align="center"><strong>Python · PostgreSQL · SQL · XGBoost · Tableau · Data Quality · Time-Based Evaluation</strong></p>
 
+> **[Open the published Tableau dashboard](https://public.tableau.com/app/profile/minsu.kim1120/viz/TorontoBikeShareHistoricalFlowAnalytics/012025HistoricalNetwork)** · [Read the case study](docs/case_study.md) · [Validation evidence](docs/verification/2026-12-14-local-pipeline.md)
+
 > **The business question:** Which stations experience predictable imbalances in **observed arrivals versus departures**, and can a model forecast this net movement better than a transparent historical baseline?
 
-**Independent analytical portfolio study**, not a city-operated dispatch system. Its outputs measure *station-hour net flow* (arrivals minus departures). They **do not** establish that a dock was empty, that a rider was turned away, that a truck moved a bike, or that revenue was lost. A rendered PNG is also generated at [`assets/dashboard_preview.png`](assets/dashboard_preview.png) from the same source-controlled SVG. The separate [Tableau Public workbook](https://public.tableau.com/app/profile/minsu.kim8285/viz/ProactiveBikeShareLogisticsEngine/Sheet1) still displays the **legacy** analysis. A revised two-dashboard Tableau workbook has been prepared from the freshly exported CSV feeds, but **has not yet been opened and verified in Tableau Desktop or published**.
+**Independent analytical portfolio study**, not a city-operated dispatch system. Its outputs measure *station-hour net flow* (arrivals minus departures). They **do not** establish that a dock was empty, that a rider was turned away, that a truck moved a bike, or that revenue was lost. A rendered PNG is also generated at [`assets/dashboard_preview.png`](assets/dashboard_preview.png) from the same source-controlled SVG. **[View the revised Tableau Public dashboard](https://public.tableau.com/app/profile/minsu.kim1120/viz/TorontoBikeShareHistoricalFlowAnalytics/012025HistoricalNetwork)** — historical 2025 station activity and a separately labeled hypothetical scenario. This replaces the [legacy workbook](https://public.tableau.com/app/profile/minsu.kim8285/viz/ProactiveBikeShareLogisticsEngine/Sheet1) for portfolio use. The publication URL was shared by the author; interactive chart behavior has **not** been independently inspected here.
 
 ## At a glance — outcomes verified on the supplied 2025 CSVs
 
@@ -81,7 +83,7 @@ The first two commands generate Git-ignored aggregate JSON reports. The values i
 
 ## Full local warehouse and refreshed Tableau
 
-**Completed locally December 14, 2026:** 1,084 current stations upserted, 8,760 ECCC Toronto Pearson hourly observations ingested, 7,812,520 source trips checked, 7,805,387 accepted trips stored, three model-vs-baseline folds evaluated, 77,976 hypothetical station-hour forecasts stored and five Tableau CSV feeds exported. The exported scorecard has 1,151 total station records, including 67 archived-station placeholders without verified coordinates. These are **local user-reported run results, not a deployed production service**. The Tableau Public workbook has **not** been republished, and precipitation-based weather categorization still needs diagnosis. See [evidence and cautions](docs/verification/2026-12-14-local-pipeline.md) and [Tableau publishing guide](docs/LOCAL_RUN_AND_TABLEAU.md).
+**Completed locally December 14, 2026:** 1,084 current stations upserted, 8,760 ECCC Toronto Pearson hourly observations ingested, 7,812,520 source trips checked, 7,805,387 accepted trips stored, three model-vs-baseline folds evaluated, 77,976 hypothetical station-hour forecasts stored and five Tableau CSV feeds exported. The exported scorecard has 1,151 total station records, including 67 archived-station placeholders without verified coordinates. These are **local user-reported run results, not a deployed production service**. The [revised Tableau workbook](https://public.tableau.com/app/profile/minsu.kim1120/viz/TorontoBikeShareHistoricalFlowAnalytics/012025HistoricalNetwork) was published to Tableau Public after creating Hyper extracts; precipitation-based weather categorization still needs diagnosis. Its interactive behavior has not been independently verified here. See [evidence and cautions](docs/verification/2026-12-14-local-pipeline.md) and [Tableau publishing guide](docs/LOCAL_RUN_AND_TABLEAU.md).
 
 ## Read more
 
@@ -89,6 +91,7 @@ The first two commands generate Git-ignored aggregate JSON reports. The values i
 - [Methodology reassessment and audit policy](docs/methodology_reassessment.md)
 - [Verified source-only baseline report](docs/verification/offline_flow_baseline.json)
 - [Verified experimental XGBoost comparison](docs/verification/holdout_calendar_xgboost.json)
-- [View the original Tableau workbook — **legacy, not yet synchronized**](https://public.tableau.com/app/profile/minsu.kim8285/viz/ProactiveBikeShareLogisticsEngine/Sheet1)
+- **[View the revised, published Tableau Public dashboard](https://public.tableau.com/app/profile/minsu.kim1120/viz/TorontoBikeShareHistoricalFlowAnalytics/012025HistoricalNetwork)**
+- [Original Tableau workbook — historical/legacy only](https://public.tableau.com/app/profile/minsu.kim8285/viz/ProactiveBikeShareLogisticsEngine/Sheet1)
 
 **Practical interpretation:** The model can help prioritize *which time-of-day and station patterns deserve an availability-data investigation*. It does not independently prescribe truck dispatches, quantify ROI, or predict actual dock availability.
