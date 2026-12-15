@@ -1,6 +1,6 @@
 # Local Bike Share verification — December 14, 2026
 
-> These figures come from the user's successful macOS Terminal run and the five Tableau CSV feeds uploaded for workbook preparation. This does not establish Tableau Desktop load compatibility, a live dashboard publication, stockout detection or business savings.
+> These figures come from the user's successful macOS Terminal run and the five Tableau CSV feeds uploaded for workbook preparation. This does not establish independently verified Tableau visual rendering, stockout detection or business savings. The author subsequently shared a published Tableau Public workbook link.
 
 ## Source and warehouse
 
@@ -39,6 +39,6 @@ The uploaded `weather.csv` had **one row only**, with `weather_condition = Missi
 
 ## Tableau and public status
 
-A new draft package with 2 dashboards and 12 worksheets was prepared from the five exported CSV feeds, supplemented by derived local chart subsets. Its ZIP structure and XML were checked, **but it has not been opened or rendered in Tableau Desktop**. No publication to the user's Tableau Public account has occurred. The existing publicly linked workbook still represents the legacy analysis and should not be presented as this revised study.
+The new workbook contains two dashboards, 12 worksheets and eleven Hyper-extracted sources derived from the exported CSVs and derived chart subsets. The author created the Hyper extracts locally and supplied a [published Tableau Public link](https://public.tableau.com/app/profile/minsu.kim1120/viz/TorontoBikeShareHistoricalFlowAnalytics/012025HistoricalNetwork). Earlier versions initially failed XML layout validation and Tableau Public's extract requirement; both were addressed before publishing. Publication does not independently establish correct rendering or interactivity: maps, labels, filters, tooltips and privacy still need visual review. The previous public workbook is legacy.
 
 For local data-source and publication steps, see [LOCAL_RUN_AND_TABLEAU.md](../LOCAL_RUN_AND_TABLEAU.md).
