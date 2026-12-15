@@ -1,6 +1,6 @@
 # Local run and Tableau refresh — Bike Share
 
-**Status as of December 2026:** The source-only holdout baselines and calendar-only XGBoost experiment were run on the supplied trip CSVs. The complete PostgreSQL/weather workflow and external Tableau Public workbook were **not** rebuilt/published in this environment. These are the remaining manual steps.
+**Status as of December 14, 2026:** Full PostgreSQL/weather ingestion, model evaluation, hypothetical scenario creation and five CSV exports were **successfully completed on the user's Mac**, using PostgreSQL 18 and an isolated `bike_share_dw_revised` database. A revised `.twbx` workbook has been prepared separately from the exported feeds; **Tableau Desktop compatibility and Tableau Public publication remain unverified**. See [local verification notes](verification/2026-12-14-local-pipeline.md).
 
 ## A. Fast verification: no database or Tableau required
 
@@ -24,15 +24,14 @@ cat reports/offline_calendar_xgboost.json
 
 Compare your local aggregate output with `docs/verification/`. These scripts operate on historic trip records and need no API credentials, database, weather download or Tableau account. They evaluate **observed activity hours only**, and they do not establish dock occupancy or real lost revenue. The offline XGBoost variant intentionally uses a 950K-record historical training sample; the baseline uses all earlier station-hour observations.
 
-## B. Optional full PostgreSQL/weather pipeline (macOS)
+## B. Reproduce the completed full PostgreSQL/weather pipeline (macOS)
 
 1. Install and start local PostgreSQL (Homebrew example):
 
 ```bash
-brew install postgresql@16
-brew services start postgresql@16
-# Apple Silicon: use /opt/homebrew; for Intel, change to /usr/local
-export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
+brew install postgresql@18
+brew services start postgresql@18
+# Add the PostgreSQL bin directory to PATH if needed; existing PostgreSQL 18 works.
 psql --version
 ```
 
@@ -40,10 +39,10 @@ psql --version
 
 ```sql
 CREATE ROLE bike_app LOGIN PASSWORD 'CHOOSE_A_NEW_LOCAL_PASSWORD';
-CREATE DATABASE bike_share_dw OWNER bike_app;
+CREATE DATABASE bike_share_dw_revised OWNER bike_app;
 ```
 
-Run those SQL statements with `psql -d postgres`, or use `createuser`/`createdb` if you prefer. Confirm you can connect with `psql -h localhost -U bike_app -d bike_share_dw`.
+Run those SQL statements with `psql -d postgres`, or use `createuser`/`createdb` if you prefer. Confirm you can connect with `psql -h localhost -U bike_app -d bike_share_dw_revised`.
 
 3. Create a Git-ignored `.env` in the project root:
 
@@ -52,7 +51,7 @@ DB_USER=bike_app
 DB_PASS='CHOOSE_A_NEW_LOCAL_PASSWORD'
 DB_HOST=localhost
 DB_PORT=5432
-DB_NAME=bike_share_dw
+DB_NAME=bike_share_dw_revised
 ```
 
 The `run_pipeline.sh` script sources `.env` as Bash; quote special characters appropriately, and use a unique value. The Python modules use the same credentials. If database connection fails, first check whether PostgreSQL is running, the role/password are correct and port 5432 is available.
@@ -72,7 +71,7 @@ The orchestrator initializes schema, fetches station metadata and 2025 historica
 ls -lh reports/bike_forecast_validation.json models/validated_calendar_model.joblib
 cat reports/bike_forecast_validation.json
 ls -lh data/processed/tableau_feeds/
-psql -h localhost -U bike_app -d bike_share_dw -c "SELECT COUNT(*) FROM fact_trips;"
+psql -h localhost -U bike_app -d bike_share_dw_revised -c "SELECT COUNT(*) FROM fact_trips;"
 psql -h localhost -U bike_app -d bike_share_dw -c "SELECT COUNT(*) FROM fact_forecasts;"
 ```
 
@@ -80,18 +79,18 @@ psql -h localhost -U bike_app -d bike_share_dw -c "SELECT COUNT(*) FROM fact_for
 
 ## C. Refresh Tableau Public without confusing historical and scenario data
 
-1. Open the existing workbook in **Tableau Desktop/Public** while signed in to your own Tableau account. Keep a copy of the legacy workbook as a record of the earlier exploration.
-2. Use **Data → New Data Source → Text file** to connect to the regenerated CSV feeds in `data/processed/tableau_feeds/`. These are **local** files, not automatically synchronized with Tableau Public:
+1. Open the **new packaged `.twbx` workbook** in Tableau Desktop/Public. It contains two dashboards and embedded CSV data. Keep the original Tableau Public workbook untouched until the new file actually renders correctly.
+2. Verify the packaged CSV connections (or use **Data → New Data Source → Text file** if a connection needs repair). These files are **local** and are not automatically synchronized with Tableau Public:
 
 | File | Recommended Tableau worksheet | Relevant fields |
 |---|---|---|
 | `scorecard.csv` | Historical network overview | `total_historical_trips`, `total_network_stations`, `observed_hourly_net_outflow_activity` |
 | `temporal.csv` | Hour-of-day demand | `hour_of_day`, `hourly_net_outflow_activity`, `observed_departures` |
 | `archetypes.csv` | Observed source/sink patterns | `latitude`, `longitude`, `observed_flow_group`, `cumulative_net_bike_flow` |
-| `weather.csv` | Weather-associated observed activity | `weather_condition`, `observed_departures`, `station_hours_observed` |
+| `weather.csv` | **Diagnostics only until fixed** | The December 14 export had just one category, `Missing weather`; do not claim weather effects until precipitation availability and time joins are checked |
 | `forecast_map.csv` | Hypothetical *scenario* movement | `latitude`, `longitude`, `demand_hour`, `net_inventory_change`, `risk_category` |
 
-3. Remove old fields or tooltips named `Estimated Lost Revenue`, `Lost Fare Revenue`, `Stockout Risk`, `Truck Moves`, `Proven Rebalancing`, or any calculation that multiplies net outflow by a fixed fare. Those concepts **aren't measured** by trip flows.
+3. Inspect the new workbook for old fields or tooltips named `Estimated Lost Revenue`, `Lost Fare Revenue`, `Stockout Risk`, `Truck Moves`, `Proven Rebalancing`, or any calculation that multiplies net outflow by a fixed fare. Those concepts **aren't measured** by trip flows.
 4. Use three explicitly labelled dashboard sections: **Observed 2025 movements**, **Data-quality and diagnostics**, and **Hypothetical weather scenario**. For the map tooltip, use wording such as `Scenario net flow (bikes/hour)` rather than `Predicted station inventory`.
 5. For each map, confirm that archived stations with missing coordinates are filtered rather than plotted at a default downtown location. Document that station metadata was gathered later and may not represent 2025 capacity.
 6. Set dashboard title to `Toronto Bike Share | Historical Flow Analytics` and add a small footer: `Portfolio study. Net movement ≠ confirmed stockout, dispatch action or lost revenue. Weather scenario is hypothetical.`
