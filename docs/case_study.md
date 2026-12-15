@@ -44,7 +44,7 @@ This study supports **station-hour demand pattern exploration and monitoring pri
 
 ## Published visualization
 
-**[Toronto Bike Share | Historical Flow Analytics — Tableau Public](https://public.tableau.com/app/profile/minsu.kim1120/viz/TorontoBikeShareHistoricalFlowAnalytics/012025HistoricalNetwork)**. Published using Hyper extracts derived from the five warehouse CSV feeds; historical flows and hypothetical scenario are distinct. Weather classification remains unresolved, and net flows are not confirmed stockouts, truck moves or lost revenue.
+**[Toronto Bike Share | Historical Flow Analytics — Tableau Public](https://public.tableau.com/app/profile/minsu.kim1120/viz/Toronto_Bike_Share_Portfolio_Redesigned/012025HistoricalNetwork)**. Published using Hyper extracts derived from the five warehouse CSV feeds; historical flows and hypothetical scenario are distinct. Weather classification remains unresolved, and net flows are not confirmed stockouts, truck moves or lost revenue.
 
 ## Technical architecture
 
@@ -62,6 +62,6 @@ The original repository used an IQR duration cutoff to quarantine approximately 
 - A complete station-hour panel, including zero-activity station-hours.
 - Diagnose weather-feature availability/join coverage and rerun a properly documented weather-ablation comparison. The weather/calendar XGBoost was run locally but has not established a benefit over the historical calendar baseline.
 - A well-defined, out-of-sample availability-aware stockout metric, plus tests of actual actions and costs.
-- Independent visual/interactivity review of the [published Tableau dashboard](https://public.tableau.com/app/profile/minsu.kim1120/viz/TorontoBikeShareHistoricalFlowAnalytics/012025HistoricalNetwork); confirm field labels, tooltips, maps and privacy. The author's public URL was not independently rendered here.
+- Independent visual/interactivity review of the [published Tableau dashboard](https://public.tableau.com/app/profile/minsu.kim1120/viz/Toronto_Bike_Share_Portfolio_Redesigned/012025HistoricalNetwork); confirm field labels, tooltips, maps and privacy. The author's screenshot confirms the revised historical dashboard renders with visible KPI cards and chart panels; long station labels, raw field names, coordinate-only scatter map and interactive behavior remain potential polish items.
 
 See [local execution and Tableau refresh steps](LOCAL_RUN_AND_TABLEAU.md).
