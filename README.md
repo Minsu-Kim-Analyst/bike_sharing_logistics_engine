@@ -8,7 +8,7 @@
 
 > **The business question:** Which stations experience predictable imbalances in **observed arrivals versus departures**, and can a model forecast this net movement better than a transparent historical baseline?
 
-**Independent analytical portfolio study**, not a city-operated dispatch system. Its outputs measure *station-hour net flow* (arrivals minus departures). They **do not** establish that a dock was empty, that a rider was turned away, that a truck moved a bike, or that revenue was lost. A rendered PNG is also generated at [`assets/dashboard_preview.png`](assets/dashboard_preview.png) from the same source-controlled SVG. The separate [Tableau Public workbook](https://public.tableau.com/app/profile/minsu.kim8285/viz/ProactiveBikeShareLogisticsEngine/Sheet1) still displays the **legacy** analysis; do not treat its current labels as validated results until manually refreshed.
+**Independent analytical portfolio study**, not a city-operated dispatch system. Its outputs measure *station-hour net flow* (arrivals minus departures). They **do not** establish that a dock was empty, that a rider was turned away, that a truck moved a bike, or that revenue was lost. A rendered PNG is also generated at [`assets/dashboard_preview.png`](assets/dashboard_preview.png) from the same source-controlled SVG. The separate [Tableau Public workbook](https://public.tableau.com/app/profile/minsu.kim8285/viz/ProactiveBikeShareLogisticsEngine/Sheet1) still displays the **legacy** analysis. A revised two-dashboard Tableau workbook has been prepared from the freshly exported CSV feeds, but **has not yet been opened and verified in Tableau Desktop or published**.
 
 ## At a glance — outcomes verified on the supplied 2025 CSVs
 
@@ -20,9 +20,9 @@
 | Observed station-hours in chronological holdout | **770,490** | Test from 2025-10-01; includes overnight arrivals into 2026-01-01 |
 | Station × weekday × hour baseline MAE | **1.5355 bikes** | Trained on earlier hours; best **of the evaluated methods** |
 | Zero-net-flow baseline MAE | **1.6321 bikes** | No movement assumed |
-| Calendar-only XGBoost MAE | **1.6443 bikes** | Tested on the same holdout; **did not outperform** the station-calendar baseline |
+| Calendar-only XGBoost MAE | **1.6443 bikes** | Earlier documented reference run; **did not outperform** the station-calendar baseline. A newer local rerun reported **1.6416**; see run notes |
 
-**Model comparison:** The baseline uses all 2,516,387 earlier observed station-hours; the XGBoost experiment uses a fixed 950,000-row training sample from that period to bound memory. This is an exploratory comparison, not a claim that all XGBoost configurations are inferior. Both evaluations are **database-free** and directly reproducible from public trip CSVs. The database-dependent weather/XGBoost model is implemented but **has not been rerun or validated on a rebuilt weather warehouse**. See [model evidence and limitations](docs/case_study.md).
+**Model comparison:** The baseline uses all 2,516,387 earlier observed station-hours; the XGBoost experiment uses a fixed 950,000-row training sample from that period to bound memory. This is an exploratory comparison, not a claim that all XGBoost configurations are inferior. Both evaluations are **database-free** and directly reproducible from public trip CSVs. The full PostgreSQL pipeline and three-fold weather/calendar model evaluation were subsequently run on a separate local 2025 warehouse (December 14, 2026). Across all three folds, model MAE was higher than the historical calendar baseline; **see the new [local run evidence](docs/verification/2026-12-14-local-pipeline.md)**. Weather association remains an open data-quality check because the exported precipitation-based weather classification was entirely `Missing weather`. See [model evidence and limitations](docs/case_study.md).
 
 ## Evidence-first workflow
 
@@ -57,7 +57,7 @@ BI feed / presentation — NO confirmed stockout or revenue-loss claims
 | Relational model | [`sql/create_tables.sql`](sql/create_tables.sql) and [`sql/business_metrics.sql`](sql/business_metrics.sql): trip, station, weather and descriptive movement views |
 | Reproducible holdout | [`src/offline_flow_baseline.py`](src/offline_flow_baseline.py): public CSVs → station-hours → historical baselines |
 | Model comparison | [`src/evaluate_calendar_xgboost_offline.py`](src/evaluate_calendar_xgboost_offline.py): separate database-free calendar-only XGBoost check |
-| Weather-model prototype | [`src/train_model.py`](src/train_model.py): chronological folds and trained-only weather imputation; requires rebuilt local PostgreSQL |
+| Weather-model evaluation | [`src/train_model.py`](src/train_model.py): chronological folds and training-only weather imputation; run locally on PostgreSQL in December 2026, but weather completeness and joins need further inspection |
 | Hypothetical scenario | [`src/deploy_forecast.py`](src/deploy_forecast.py): uses assumed future weather for net movement only |
 | BI export | [`src/generate_business_metrics.py`](src/generate_business_metrics.py): local CSVs; **not** an automatic Tableau Public publication |
 | Quality assurance | [`tests/`](tests) and [GitHub Actions](.github/workflows/tests.yml) |
@@ -81,7 +81,7 @@ The first two commands generate Git-ignored aggregate JSON reports. The values i
 
 ## Full local warehouse and refreshed Tableau
 
-The additional PostgreSQL + weather pipeline and Tableau presentation require your own local PostgreSQL service and external Tableau account. I can't claim these have been executed end to end or republished. Follow the precise [local execution and Tableau refresh guide](docs/LOCAL_RUN_AND_TABLEAU.md) and inspect `reports/bike_forecast_validation.json` before citing any weather-model score.
+**Completed locally December 14, 2026:** 1,084 current stations upserted, 8,760 ECCC Toronto Pearson hourly observations ingested, 7,812,520 source trips checked, 7,805,387 accepted trips stored, three model-vs-baseline folds evaluated, 77,976 hypothetical station-hour forecasts stored and five Tableau CSV feeds exported. The exported scorecard has 1,151 total station records, including 67 archived-station placeholders without verified coordinates. These are **local user-reported run results, not a deployed production service**. The Tableau Public workbook has **not** been republished, and precipitation-based weather categorization still needs diagnosis. See [evidence and cautions](docs/verification/2026-12-14-local-pipeline.md) and [Tableau publishing guide](docs/LOCAL_RUN_AND_TABLEAU.md).
 
 ## Read more
 

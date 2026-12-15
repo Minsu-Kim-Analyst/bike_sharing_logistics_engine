@@ -8,7 +8,7 @@
 
 **Approach.** Audit 12 public 2025 CSVs, transform valid trip events into station-hour arrivals and departures, keep ambiguous-duration rides for review, build SQL descriptive views, and evaluate a genuinely chronological October-onward holdout. Use simple transparent baselines before testing a more complex XGBoost variant.
 
-**Finding.** The station × weekday × hour historical-mean benchmark reached **1.5355 bikes MAE** on **770,490 observed holdout station-hours**. The tested **calendar-only XGBoost variant (1.6443 MAE)** was worse; complexity did not justify itself on this comparison. This does *not* test the separate weather-XGBoost pipeline, which still requires a rebuilt local warehouse. The holdout includes a few overnight arrivals in early January 2026 from December trips.
+**Finding.** The station × weekday × hour historical-mean benchmark reached **1.5355 bikes MAE** on **770,490 observed holdout station-hours**. The tested **calendar-only XGBoost variant (1.6443 MAE)** was worse; complexity did not justify itself on this comparison. A separate weather/calendar XGBoost pipeline was later run on the rebuilt local PostgreSQL warehouse. Its three chronological folds also trailed the historical calendar baseline, but weather-feature coverage must be checked before interpreting the experiment as a reliable test of meteorological effects. The holdout includes a few overnight arrivals in early January 2026 from December trips.
 
 **Decision.** Prefer the interpretable station-calendar baseline as the first empirical comparator. Treat forecasted net movement as a potential trigger for *additional inspection* rather than a claim of actual stockout, truck dispatch, or revenue impact.
 
@@ -46,7 +46,7 @@ This study supports **station-hour demand pattern exploration and monitoring pri
 
 `CSV + current station metadata + climate history` → conservative ETL → PostgreSQL fact/dimensions → observed hourly SQL views → chronological validation + baselines → hypothetical future scenarios → Tableau-oriented exported CSV.
 
-The database-free baseline and the DB-dependent weather pipeline are separate stages with **different validation status**. The `models/validated_calendar_model.joblib` artifact is intentionally local and Git-ignored until retrained and verified.
+The database-free baseline and the DB-dependent weather pipeline are separate experiments with **different datasets, time splits, and validation status**. The DB-dependent model was retrained locally December 14, 2026; its serialized artifact remains local and Git-ignored. See [local pipeline evidence](verification/2026-12-14-local-pipeline.md).
 
 ## Why the first prototype changed
 
@@ -56,8 +56,8 @@ The original repository used an IQR duration cutoff to quarantine approximately 
 
 - Full historical station availability snapshots and capacity changes.
 - A complete station-hour panel, including zero-activity station-hours.
-- Weather-XGBoost retraining and evaluation after a new warehouse ingestion (the calendar-only offline experiment above does **not** validate this component).
+- Diagnose weather-feature availability/join coverage and rerun a properly documented weather-ablation comparison. The weather/calendar XGBoost was run locally but has not established a benefit over the historical calendar baseline.
 - A well-defined, out-of-sample availability-aware stockout metric, plus tests of actual actions and costs.
-- A refreshed Tableau publication with the revised source fields and scope labels.
+- Desktop compatibility check and publication of the prepared revised Tableau workbook, with updated scope labels.
 
 See [local execution and Tableau refresh steps](LOCAL_RUN_AND_TABLEAU.md).
